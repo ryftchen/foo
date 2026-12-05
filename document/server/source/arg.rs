@@ -19,7 +19,7 @@ impl Parser {
 
         options.optflag("h", "help", "show help and exit");
         options.optmulti("r", "root-dir", "set root directory", "DIR");
-        options.optopt("H", "host", "set host IP address", "IP");
+        options.optopt("H", "host", "set host address", "ADDR");
         options.optopt("p", "port", "set starting port", "NUM");
         options.optflag("n", "no-cache", "disable HTTP cache");
         Parser { options }
@@ -34,7 +34,7 @@ impl Parser {
 
     pub fn usage(&self) {
         println!(
-            "usage: {} [-h] {{-r {{DIR}}}} [{{-r {{DIR}}}} ...] [-H {{IP}}] [-p {{NUM}}] [-n]",
+            "usage: {} [-h] {{-r {{DIR}}}} [{{-r {{DIR}}}} ...] [-H {{ADDR}}] [-p {{NUM}}] [-n]",
             exec_name!()
         );
         println!();
@@ -44,7 +44,8 @@ impl Parser {
         println!("  -h, --help            show this help message and exit");
         println!("  -r {{DIR}}, --root-dir {{DIR}}");
         println!("                        set root directory");
-        println!("  -H {{IP}}, --host {{IP}}  set host address");
+        println!("  -H {{ADDR}}, --host {{ADDR}}");
+        println!("                        set host address");
         println!("  -p {{NUM}}, --port {{NUM}}");
         println!("                        set starting port");
         println!("  -n, --no-cache        disable HTTP cache");
@@ -74,13 +75,13 @@ pub fn parse_args() -> Args {
         }
     }
     let host = match matches.opt_str("H") {
-        Some(h) => h.parse().unwrap_or_else(|_| fatal!("Invalid IP address.")),
+        Some(h) => h.parse().unwrap_or_else(|_| fatal!("Invalid host address.")),
         _none => IpAddr::V4(Ipv4Addr::LOCALHOST),
     };
     let port = match matches.opt_str("p") {
         Some(p) => match p.parse() {
             Ok(p) if (0..=65535).contains(&p) => p,
-            _ => fatal!("Invalid port number."),
+            _ => fatal!("Invalid starting port."),
         },
         _none => 61503,
     };

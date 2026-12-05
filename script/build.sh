@@ -623,7 +623,6 @@ EOF"
         shell_command "echo '${gdb_load_cmd}' >>~/${gdb_config_folder}/gdbinit"
     fi
     shell_command "echo 'core.%s.%e.%p' | ${SUDO_PREFIX}tee /proc/sys/kernel/core_pattern"
-    shell_command "echo 0 | ${SUDO_PREFIX}tee /proc/sys/kernel/yama/ptrace_scope"
     shell_command "git config --local commit.template ./.gitmessage"
 
     echo "To set up for effect, type \"exec bash\" manually."
@@ -769,8 +768,8 @@ function perform_archive_option()
     fi
 
     if ! command -v cargo >/dev/null 2>&1 || ! command -v rustc >/dev/null 2>&1 \
-        || ! command -v upx >/dev/null 2>&1 || ! command -v supervisord >/dev/null 2>&1; then
-        die "No cargo, rustc, upx or supervisord program. Please install it."
+        || ! command -v supervisord >/dev/null 2>&1; then
+        die "No cargo, rustc or supervisord program. Please install it."
     fi
 
     local index_html="index.html" main_css="main.css"
@@ -838,7 +837,7 @@ serverurl=unix:///tmp/${server_bin}_supervisor.sock
 
 [program:${server_bin}]
 directory=$(pwd)
-command=$(realpath "./${FOLDER[doc]}/server")/target/${server_bin} --root-dir ./${FOLDER[doc]} \
+command=$(realpath "./${FOLDER[doc]}/server")/target/release/${server_bin} --root-dir ./${FOLDER[doc]} \
 --root-dir ./${FOLDER[rep]} --host ${host_addr} --port ${start_port}
 autostart=false
 autorestart=true
@@ -859,14 +858,8 @@ EOF"
 
             shell_command "cargo build --manifest-path ./${FOLDER[doc]}/server/Cargo.toml -r"
             local server_path="./${FOLDER[doc]}/server/target"
-            local release_server="${server_path}/release/${server_bin}"
-            if [[ ! -x ${release_server} ]]; then
+            if [[ ! -x ${server_path}/release/${server_bin} ]]; then
                 die "There is no ${server_bin} binary file in the ${server_path} folder. Please finish compiling first."
-            fi
-            local packed_server="${server_path}/${server_bin}"
-            if [[ ${release_server} -nt ${packed_server} ]]; then
-                shell_command "rm -f ${packed_server}"
-                shell_command "upx --best ${release_server} -o ${packed_server}"
             fi
             shell_command "supervisord -c ${service_config}"
             shell_command "supervisorctl -c ${service_config} start ${server_bin}"
