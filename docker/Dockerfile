@@ -7,8 +7,8 @@ RUN apt-get update \
 sudo tzdata ca-certificates git bash python3 python3-pip coreutils findutils procps grep sed mawk curl tar xz-utils bzip2 \
 build-essential binutils gcc-14 g++-14 binutils-gold clang-19 clang++-19 lld-19 ninja-build make cmake pkg-config \
 libstdc++-14-dev libgtest-dev libssl-dev liblz4-dev libreadline-dev libgsl-dev libmpfrc++-dev llvm-19-dev libclang-19-dev libclang-rt-19-dev \
-clang-format-19 clang-tidy-19 shfmt shellcheck black pylint rustc cargo rustfmt rust-clippy gdb ccache distcc valgrind elfutils \
-cloc pre-commit doxygen doxygen-awesome-css graphviz supervisor upx-ucl docker.io docker-compose-v2 bash-completion man-db \
+clang-format-19 clang-tidy-19 shfmt shellcheck black pylint rustc cargo rustfmt rust-clippy gdb ccache distcc valgrind \
+cloc pre-commit doxygen doxygen-awesome-css graphviz supervisor docker.io docker-compose-v2 bash-completion man-db \
 zip unzip rsync \
 && apt-get clean \
 && rm -rf /var/lib/apt/lists/* \
