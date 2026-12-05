@@ -152,7 +152,7 @@ private:
         //! @brief The option name.
         static constexpr const char* const name{"monitor"};
         //! @brief The option description.
-        static constexpr const char* const description{"query process status and stacks [inputs: NUM]"};
+        static constexpr const char* const description{"query process status and stacks [inputs: DEP]"};
     };
     //! @brief Option attribute for the profile option.
     struct OptProfile : public OptBase

@@ -206,6 +206,12 @@ std::size_t View::buildCustomTLVPacket<View::OptExecute>(const Args& args, Buffe
             "Please enter the \"" + std::string{OptExecute::name} + "\" and append with 'CMD' (include quotes)."};
     }
 
+    // NOLINTNEXTLINE(cert-env33-c, concurrency-mt-unsafe)
+    if (std::system("/bin/bash -c 'exit 0' >/dev/null 2>&1") != EXIT_SUCCESS)
+    {
+        throw std::runtime_error{"Bash is unavailable or cannot be executed at /bin/bash."};
+    }
+
     auto used = buffer.size();
     const int shmId = fillSharedMemory(utility::io::executeCommand("/bin/bash -c " + cmd));
     if (const auto ec = tlv::encodeTLV(buffer.data(), used, tlv::TLVValue{.bashShmId = shmId}); ec)
@@ -248,7 +254,7 @@ std::size_t View::buildCustomTLVPacket<View::OptMonitor>(const Args& args, Buffe
         if (const auto& input = args.front(); (input.length() != 1) || (input.front() < '0') || (input.front() > '9'))
         {
             throw std::runtime_error{
-                "Please enter the \"" + std::string{OptMonitor::name} + "\" and append with or without NUM (0 to 9)."};
+                "Please enter the \"" + std::string{OptMonitor::name} + "\" and append with or without DEP (0 to 9)."};
         }
     }
 
@@ -552,16 +558,6 @@ std::string View::logContextPreview()
 
 std::string View::statusReportPreview(const std::uint16_t frame)
 {
-    if ((frame > 0)
-        && (std::system( // NOLINT(cert-env33-c, concurrency-mt-unsafe)
-                "command -v eu-stack >/dev/null 2>&1 "
-                "&& grep -qx '0' /proc/sys/kernel/yama/ptrace_scope >/dev/null 2>&1")
-            != EXIT_SUCCESS))
-    {
-        throw std::runtime_error{"Please confirm that the eu-stack program has been installed and "
-                                 "that the classic ptrace permissions have been set."};
-    }
-
     const auto pid = ::getpid();
     constexpr std::uint16_t totalLen = 1024;
     std::array<char, totalLen> queryStmt{};
@@ -581,27 +577,22 @@ std::string View::statusReportPreview(const std::uint16_t frame)
         if (const int usedLen = std::snprintf(
                 execStmt.data(),
                 execStmt.size(),
-                "/bin/bash -c "
-                "\"if [[ -f /proc/%d/task/%d/status ]]; then cat /proc/%d/task/%d/status | grep -E '^(%s):'",
+                "(if [ -r /proc/%d/task/%d/status ]; then cat /proc/%d/task/%d/status | grep -E '^(%s):'; fi; true)",
                 pid,
                 tid,
                 pid,
                 tid,
                 focusField);
-            frame == 0)
-        {
-            std::strncpy(execStmt.data() + usedLen, "; fi\"", execStmt.size() - usedLen);
-            execStmt[totalLen - 1] = '\0';
-        }
-        else
+            frame != 0)
         {
             std::snprintf(
                 execStmt.data() + usedLen,
                 execStmt.size() - usedLen,
-                " && echo 'Stack:' "
-                "&& (timeout --preserve-status -s SIGINT 1 stdbuf -o0 eu-stack -1v -n %u -p %d 2>&1 | grep '#' "
-                "|| exit 0); fi\"",
+                " && (if [ -r /proc/%d/task/%d/stack ]; then head -n %u /proc/%d/task/%d/stack; fi; true)",
+                pid,
+                tid,
                 frame,
+                pid,
                 tid);
         }
         statements.emplace_back(execStmt.data());
